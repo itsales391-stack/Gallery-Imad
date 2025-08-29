@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>كتالوج المفروشات</title>
+  <meta name="theme-color" content="#ffffff"/>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon-192.png">
+  <style>
+    :root { --bg:#ffffff; --txt:#111; --muted:#6b7280; --accent:#0ea5e9; --card:#f8fafc; --border:#e5e7eb; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; padding:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Naskh Arabic UI", "Noto Sans Arabic", "Tahoma", Arial, sans-serif; background: var(--bg); color: var(--txt);}
+    header { position: sticky; top:0; z-index: 10; backdrop-filter: blur(6px); background: rgba(255,255,255,.85); border-bottom: 1px solid var(--border); }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    .bar { display:flex; gap:12px; align-items:center; flex-wrap: wrap; }
+    .brand { font-weight: 800; letter-spacing:.5px; font-size: 20px; }
+    .muted { color: var(--muted); font-weight: 500; }
+    input[type="search"], select { padding: 10px 12px; border:1px solid var(--border); border-radius:10px; background:#fff; width:100%; }
+    .controls { display:grid; grid-template-columns: 1fr 180px 120px; gap:12px; margin-top:12px; }
+    @media (max-width: 720px) { .controls { grid-template-columns: 1fr; } }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+    @media (max-width: 1024px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display:flex; flex-direction: column; }
+    .card img { width:100%; aspect-ratio: 3/2; object-fit: cover; background:#fff; }
+    .card .content { padding: 12px; display:flex; gap:8px; flex-direction: column; }
+    .title { font-weight: 700; }
+    .price { font-weight: 800; }
+    .pill { display:inline-flex; align-items:center; gap:8px; padding: 8px 12px; border-radius: 999px; border:1px solid var(--border); background:#fff; }
+    .btn { border: none; cursor: pointer; background: var(--accent); color:#fff; padding: 10px 14px; border-radius: 10px; font-weight:700; }
+    .btn.secondary { background:#111; }
+    .btn.light { background:#fff; color:#111; border:1px solid var(--border);}
+    .row { display:flex; gap:10px; align-items:center; flex-wrap: wrap; }
+    .space { flex:1; }
+    .footer { padding: 60px 16px; text-align:center; color:var(--muted);}
+    /* Cart drawer */
+    .drawer { position: fixed; inset:0; background: rgba(0,0,0,.35); display:none; }
+    .drawer.open { display:block; }
+    .panel { position:absolute; top:0; bottom:0; right:0; width: min(480px, 100%); background:#fff; border-left:1px solid var(--border); padding: 16px; overflow:auto; }
+    .panel h3 { margin-top:0; }
+    .line { display:flex; align-items:center; gap:8px; }
+    .line + .line { margin-top:10px; }
+    .qty { display:flex; align-items:center; gap:6px; }
+    .qty button { width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:#fff; }
+    .fab { position: fixed; bottom: 16px; left: 16px; display:flex; gap:8px; }
+    .chip { background:#fff; border:1px solid var(--border); border-radius:999px; padding:8px 12px; }
+    /* Access gate */
+    .gate { position: fixed; inset:0; background:#fff; display:none; align-items:center; justify-content:center; padding: 24px; }
+    .gate.show { display:flex; }
+    .gate-card { max-width: 520px; width:100%; border:1px solid var(--border); border-radius:16px; padding: 20px; background:#fff; }
+    .hint { font-size: 14px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="bar">
+        <div class="brand" id="brand">كتالوج المفروشات</div>
+        <div class="muted" id="tagline">يعمل على الموبايل واللابتوب</div>
+        <div class="space"></div>
+        <button class="btn light" id="contactBtn">تواصل واتساب</button>
+        <button class="btn" id="openCartBtn">السلة (<span id="cartCount">0</span>)</button>
+      </div>
+      <div class="controls">
+        <input type="search" id="search" placeholder="ابحث عن منتج (كنبة، غرفة نوم، مكتب...)"/>
+        <select id="category"></select>
+        <select id="sort">
+          <option value="latest">الأحدث</option>
+          <option value="price-asc">السعر: من الأرخص</option>
+          <option value="price-desc">السعر: من الأغلى</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="stats" class="hint"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <div class="footer">© <span id="year"></span> <span id="brand2">المعرض</span> — كتالوج بسيط وسريع (PWA)</div>
+
+  <!-- Cart Drawer -->
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="panel">
+      <div class="row">
+        <h3>سلة المشتريات</h3>
+        <div class="space"></div>
+        <button class="btn light" id="closeCartBtn">إغلاق</button>
+      </div>
+      <div id="cartItems"></div>
+      <hr/>
+      <div class="row">
+        <div class="hint">المجموع</div>
+        <div class="space"></div>
+        <div class="price" id="cartTotal">0</div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn secondary" id="checkoutBtn">إرسال الطلب عبر واتساب</button>
+        <button class="btn light" id="clearCartBtn">تفريغ السلة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Access Gate -->
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <h3>الدخول إلى الكتالوج</h3>
+      <p class="hint">هذا الكتالوج خاص. اطلب الكود مني على واتساب ثم أدخله أدناه للدخول والتسوق.</p>
+      <div class="row">
+        <input id="accessCodeInput" placeholder="ادخل كود الوصول" style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px"/>
+        <button class="btn" id="unlockBtn">دخول</button>
+      </div>
+      <p class="hint" style="margin-top:10px">أو <a href="#" id="gateWhatsApp">راسلني على واتساب</a> لطلب الكود.</p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
